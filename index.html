@@ -1275,8 +1275,6 @@
           try {
             const res = await fetch(url, {
               method: 'GET',
-              mode: 'cors',
-              credentials: 'omit',
               redirect: 'follow',
             });
 
@@ -1377,8 +1375,6 @@
 
         const res = await fetch(state.apiUrl, {
           method: 'POST',
-          mode: 'cors',
-          credentials: 'omit',
           headers: {
             'Content-Type': 'text/plain;charset=utf-8',
           },
