@@ -1272,21 +1272,24 @@
         try {
           let rows = null;
 
-          // 1차 시도: 일반 fetch GET
+          // 1차 시도: Google Apps Script 리다이렉트/CORS 환경에서 가장 안정적인 JSONP 우선 호출
           try {
-            const urlWithTs = `${state.apiUrl}${state.apiUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
-            const res = await fetch(urlWithTs, { method: 'GET', redirect: 'follow' });
-            if (res.ok) {
-              const text = await res.text();
-              const parsed = JSON.parse(text);
-              if (parsed && parsed.ok === false) {
-                throw new Error(parsed.error || 'Apps Script 오류');
-              }
-              if (Array.isArray(parsed)) rows = parsed;
-            }
-          } catch (fetchErr) {
-            // CORS 리다이렉트 차단 시 JSONP 우회로 2차 시도
             rows = await fetchViaJsonp(state.apiUrl);
+          } catch (jsonpErr) {
+            // 2차 시도: 일반 fetch GET (6초 타임아웃 적용)
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 6000);
+            try {
+              const urlWithTs = `${state.apiUrl}${state.apiUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+              const res = await fetch(urlWithTs, { method: 'GET', redirect: 'follow', signal: controller.signal });
+              if (!res.ok) {
+                throw new Error(`HTTP ${res.status} 오류`);
+              }
+              const text = await res.text();
+              rows = JSON.parse(text);
+            } finally {
+              clearTimeout(timeoutId);
+            }
           }
 
           if (rows && rows.ok === false) {
@@ -1308,6 +1311,7 @@
           dom.lastSyncText.textContent = '연결 오류';
           dom.errorBannerDetail.textContent = err.message || '네트워크 또는 Apps Script 권한을 확인해 주세요.';
           dom.errorBanner.classList.remove('hidden');
+          dom.emptyState.classList.remove('hidden');
         } finally {
           state.isFetching = false;
           dom.tableLoading.classList.add('hidden');
