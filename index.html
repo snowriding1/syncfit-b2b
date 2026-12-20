@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>싱크핏 B2B 영업 관리</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 슬라이드 오버 패널 애니메이션 */
+    .drawer-panel {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drawer-backdrop {
+      transition: opacity 0.2s ease;
+    }
+
+    /* 로딩 스피너 */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* 토스트 진입 애니메이션 */
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .toast-enter {
+      animation: slideInUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- =========================================================
+       1. 로그인 화면 (비밀번호 1004 + 담당자 선택)
+  ========================================================== -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
+      <!-- 상단 헤더 -->
+      <div class="px-8 pt-8 pb-6 bg-slate-50/70 border-b border-slate-100">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">싱크핏 B2B 영업 관리</h1>
+            <p class="text-xs text-slate-500 mt-0.5">실시간 온라인 DB 영업 현황판</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 로그인 폼 -->
+      <form id="login-form" class="p-8 space-y-6" novalidate>
+        <!-- 접속자 선택 -->
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2.5">접속 담당자 선택</label>
+          <div class="grid grid-cols-2 gap-2.5" id="staff-buttons">
+            <button type="button" data-staff="이혁진" class="staff-btn px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all text-slate-700 border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40">
+              이혁진
+            </button>
+            <button type="button" data-staff="이승현" class="staff-btn px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all text-slate-700 border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40">
+              이승현
+            </button>
+            <button type="button" data-staff="손대웅" class="staff-btn px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all text-slate-700 border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40">
+              손대웅
+            </button>
+            <button type="button" data-staff="__custom__" class="staff-btn px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all text-slate-700 border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40">
+              직접입력
+            </button>
+          </div>
+
+          <!-- 직접입력 시 노출되는 입력창 -->
+          <div id="custom-name-wrapper" class="hidden mt-3">
+            <input
+              type="text"
+              id="custom-name-input"
+              placeholder="접속자 성함을 입력하세요"
+              autocomplete="off"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+            />
+          </div>
+        </div>
+
+        <!-- 비밀번호 입력 -->
+        <div>
+          <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-2">접속 비밀번호</label>
+          <input
+            type="password"
+            id="login-password"
+            inputmode="numeric"
+            placeholder="비밀번호를 입력하세요"
+            autocomplete="current-password"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <!-- 인라인 에러 메시지 -->
+        <div id="login-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-medium text-rose-700 flex items-center gap-2">
+          <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <span id="login-error-text">입력 정보를 확인해 주세요.</span>
+        </div>
+
+        <!-- 로그인 버튼 -->
+        <button
+          type="submit"
+          class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2"
+        >
+          <span>접속하기</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. 메인 B2B 영업 관리 대시보드
+  ========================================================== -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- 상단 네비게이션 바 -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- 브랜드 영역 -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">싱크핏 B2B 영업 관리</h1>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500">
+              <span class="inline-flex items-center gap-1">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span id="last-sync-text">동기화 대기 중</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 컨트롤 영역 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- DB 연결 설정 버튼 -->
+          <button
+            id="open-api-modal-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition"
+            title="Apps Script API URL 확인 및 변경"
+          >
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+            </svg>
+            <span class="hidden sm:inline">DB 설정</span>
+          </button>
+
+          <!-- 자동 새로고침 토글 -->
+          <label class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-medium text-slate-600 cursor-pointer select-none hover:bg-slate-200/70 transition" title="30초마다 자동으로 최신 DB를 불러옵니다">
+            <input type="checkbox" id="auto-sync-toggle" class="rounded text-indigo-600 focus:ring-indigo-500" checked />
+            <span>자동 동기화</span>
+          </label>
+
+          <!-- 현재 접속자 뱃지 -->
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-100">
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center" id="user-avatar">이</span>
+            <span class="text-xs sm:text-sm font-semibold text-indigo-900" id="current-user-name">-</span>
+          </div>
+
+          <!-- 로그아웃 버튼 -->
+          <button
+            id="logout-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition"
+          >
+            로그아웃
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+      <!-- DB 연결 오류 안내 배너 (오류 발생 시에만 표시) -->
+      <div id="error-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            <div class="text-sm text-amber-900 space-y-1.5">
+              <p class="font-bold">Google Sheets DB에 연결하지 못했습니다. (Failed to fetch)</p>
+              <p id="error-banner-detail" class="text-xs text-amber-800"></p>
+              <ul class="text-xs text-amber-800 list-disc list-inside pt-1 space-y-1">
+                <li><strong>시트 이름 불일치:</strong> Apps Script의 <code class="bg-amber-100 px-1 rounded">SHEET_NAME</code>이 실제 스프레드시트 하단 탭 이름과 다르면 오류가 발생합니다.</li>
+                <li><strong>배포 권한:</strong> Apps Script <strong>[배포] → [배포 관리]</strong>에서 액세스 권한이 <strong>모든 사용자</strong>로 되어 있는지 확인해 주세요.</li>
+                <li><strong>미리보기 제한:</strong> 현재 에디터 미리보기(Preview)에서는 외부 API 호출이 차단될 수 있습니다. <strong>[API 직접 확인]</strong>을 눌렀을 때 JSON 데이터가 보인다면, 이 파일을 <code class="bg-amber-100 px-1 rounded">index.html</code>로 저장해 실행하면 정상 작동합니다.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a id="test-api-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold transition">
+              API 직접 확인 (새 탭)
+            </a>
+            <button type="button" id="banner-edit-api-btn" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-white hover:bg-amber-100/60 text-amber-900 text-xs font-semibold transition">
+              URL 변경
+            </button>
+            <button type="button" id="enter-demo-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+              데모 모드로 미리보기
+            </button>
+            <button type="button" id="retry-fetch-btn" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+              다시 연결 시도
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 데모 모드 안내 배너 -->
+      <div id="demo-banner" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-indigo-900">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-bold">DEMO</span>
+          <span>현재 <strong>로컬 데모 모드</strong>로 동작 중입니다. 수정·등록 내용은 이 브라우저에만 임시 저장됩니다.</span>
+        </div>
+        <button type="button" id="exit-demo-btn" class="shrink-0 px-3.5 py-1.5 rounded-xl bg-white border border-indigo-300 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold transition">
+          실시간 Google Sheets 재연결
+        </button>
+      </div>
+
+      <!-- KPI 요약 카드 -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button type="button" data-kpi-filter="all" class="kpi-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">전체 등록 업체</span>
+            <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center group-hover:bg-indigo-50 group-hover:text-indigo-600 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z"/></svg>
+            </span>
+          </div>
+          <p class="mt-2 text-2xl sm:text-3xl font-bold text-slate-900" id="kpi-total">0</p>
+          <p class="mt-1 text-[11px] text-slate-400">클릭하여 전체 보기</p>
+        </button>
+
+        <button type="button" data-kpi-filter="untouched" class="kpi-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-slate-400 transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">미접촉 / 대기</span>
+            <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <p class="mt-2 text-2xl sm:text-3xl font-bold text-slate-700" id="kpi-untouched">0</p>
+          <p class="mt-1 text-[11px] text-slate-400">신규 컨택 대상</p>
+        </button>
+
+        <button type="button" data-kpi-filter="inprogress" class="kpi-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-400 transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-600">영업 진행중</span>
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
+            </span>
+          </div>
+          <p class="mt-2 text-2xl sm:text-3xl font-bold text-indigo-600" id="kpi-progress">0</p>
+          <p class="mt-1 text-[11px] text-slate-400">전화·미팅·제안 등</p>
+        </button>
+
+        <button type="button" data-kpi-filter="completed" class="kpi-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:border-emerald-400 transition group">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-600">계약 완료</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <p class="mt-2 text-2xl sm:text-3xl font-bold text-emerald-600" id="kpi-completed">0</p>
+          <p class="mt-1 text-[11px] text-slate-400">성사된 거래</p>
+        </button>
+      </section>
+
+      <!-- 툴바 (검색 / 필터 / 새로고침 / 신규등록) -->
+      <section class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- 좌측: 검색 및 필터 -->
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1">
+            <!-- 통합 검색 -->
+            <div class="relative flex-1 min-w-[220px] max-w-md">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              <input
+                type="text"
+                id="search-input"
+                placeholder="업체명, 연락처, 지역, 메모 통합 검색..."
+                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition bg-slate-50/50 focus:bg-white"
+              />
+            </div>
+
+            <!-- 담당자 필터 -->
+            <select id="owner-filter" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">담당자: 전체</option>
+              <option value="MY">내 담당 업체</option>
+              <option value="UNASSIGNED">미배정</option>
+              <option value="이혁진">이혁진</option>
+              <option value="이승현">이승현</option>
+              <option value="손대웅">손대웅</option>
+            </select>
+
+            <!-- 진행단계 필터 -->
+            <select id="status-filter" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">진행단계: 전체</option>
+            </select>
+
+            <!-- 필터 초기화 -->
+            <button type="button" id="reset-filter-btn" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+              필터 초기화
+            </button>
+          </div>
+
+          <!-- 우측: 액션 버튼 -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="refresh-btn"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition"
+            >
+              <svg id="refresh-icon" class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span>새로고침</span>
+            </button>
+
+            <button
+              type="button"
+              id="open-create-btn"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>신규 업체 등록</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 데이터 테이블 카드 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+        <!-- 테이블 상단 정보 바 -->
+        <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500 bg-slate-50/50">
+          <div>
+            검색 결과 <strong id="filtered-count" class="text-slate-900 font-bold">0</strong>건
+            <span class="mx-1.5 text-slate-300">|</span>
+            <span>행을 클릭하면 상세 내용을 수정하고 즉시 저장할 수 있습니다.</span>
+          </div>
+          <div id="pagination-info" class="hidden sm:block font-medium text-slate-500"></div>
+        </div>
+
+        <!-- 테이블 래퍼 -->
+        <div class="overflow-x-auto relative min-h-[340px]">
+          <!-- 로딩 오버레이 -->
+          <div id="table-loading" class="hidden absolute inset-0 z-10 bg-white/80 backdrop-blur-[1px] flex flex-col items-center justify-center gap-3">
+            <div class="w-8 h-8 rounded-full border-[3px] border-indigo-200 border-t-indigo-600 animate-spin-fast"></div>
+            <p class="text-sm font-medium text-slate-600">Google Sheets에서 최신 데이터를 불러오는 중...</p>
+          </div>
+
+          <table class="w-full text-left border-collapse">
+            <thead id="table-head" class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 sticky top-0">
+              <!-- 동적 렌더링 -->
+            </thead>
+            <tbody id="table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- 동적 렌더링 -->
+            </tbody>
+          </table>
+
+          <!-- 빈 상태 안내 -->
+          <div id="empty-state" class="hidden py-16 px-4 text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">표시할 영업 데이터가 없습니다.</p>
+            <p class="text-xs text-slate-400 mt-1">검색 조건을 변경하거나 우측 상단의 [신규 업체 등록]을 눌러 데이터를 추가해 보세요.</p>
+          </div>
+        </div>
+
+        <!-- 페이지네이션 -->
+        <div id="pagination-bar" class="hidden px-5 py-3 border-t border-slate-100 bg-slate-50/40 flex items-center justify-between">
+          <button type="button" id="prev-page-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            이전
+          </button>
+          <span id="page-indicator" class="text-xs font-semibold text-slate-600">1 / 1</span>
+          <button type="button" id="next-page-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            다음
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       3. 우측 상세 수정 슬라이드 패널 (Drawer)
+  ========================================================== -->
+  <div id="edit-drawer-root" class="fixed inset-0 z-40 hidden overflow-hidden">
+    <!-- 배경 딤드 -->
+    <div id="edit-drawer-backdrop" class="drawer-backdrop fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] opacity-0"></div>
+
+    <!-- 슬라이드 패널 -->
+    <div id="edit-drawer-panel" class="drawer-panel fixed inset-y-0 right-0 max-w-full w-full sm:w-[540px] bg-white shadow-2xl border-l border-slate-200 flex flex-col translate-x-full">
+      <!-- 드로어 헤더 -->
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span id="drawer-row-badge" class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[11px] font-bold">ROW #2</span>
+            <span id="drawer-updated-meta" class="text-[11px] text-slate-400 truncate">수정 이력 없음</span>
+          </div>
+          <h2 id="drawer-title" class="text-lg font-bold text-slate-900 truncate">업체 상세 수정</h2>
+        </div>
+        <button type="button" id="close-drawer-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 드로어 폼 본문 -->
+      <form id="edit-form" class="flex-1 flex flex-col min-h-0">
+        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+
+          <!-- 1) 영업 진행단계 -->
+          <div id="drawer-status-section" class="space-y-2.5">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wide">진행단계</label>
+            <div id="drawer-status-pills" class="flex flex-wrap gap-2"></div>
+            <input
+              type="text"
+              id="drawer-status-input"
+              placeholder="직접 진행단계를 입력하거나 위 버튼을 선택하세요"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+
+          <!-- 2) 영업 담당자 -->
+          <div id="drawer-owner-section" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="drawer-owner-select" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">담당자</label>
+              <button type="button" id="assign-me-btn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">
+                + 나로 배정
+              </button>
+            </div>
+            <select id="drawer-owner-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            <input
+              type="text"
+              id="drawer-owner-custom"
+              placeholder="담당자 성함을 직접 입력하세요"
+              class="hidden w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <!-- 3) 상담 이력 / 영업 메모 -->
+          <div id="drawer-memo-section" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="drawer-memo-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">상담 이력 / 메모</label>
+              <button type="button" id="stamp-memo-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>날짜·작성자 스탬프 넣기</span>
+              </button>
+            </div>
+            <textarea
+              id="drawer-memo-input"
+              rows="5"
+              placeholder="통화 내용, 미팅 일정, 주요 니즈 등 다음 담당자가 바로 파악할 수 있도록 기록하세요."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            ></textarea>
+          </div>
+
+          <!-- 4) 기타 시트 컬럼 (동적 생성) -->
+          <div class="pt-4 border-t border-slate-100 space-y-3">
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide">업체 기본 정보</h3>
+            <div id="drawer-dynamic-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+          </div>
+        </div>
+
+        <!-- 드로어 하단 저장 바 -->
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/80 flex items-center justify-between gap-3 shrink-0">
+          <div class="text-xs text-slate-500">
+            저장 시 수정자: <strong id="drawer-saver-name" class="text-slate-800 font-semibold">-</strong>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cancel-drawer-btn" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition">
+              취소
+            </button>
+            <button type="submit" id="save-edit-btn" class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 transition">
+              <span id="save-edit-spinner" class="hidden w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin-fast"></span>
+              <span id="save-edit-label">최신화 저장</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4. 신규 업체 등록 모달
+  ========================================================== -->
+  <div id="create-modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="create-modal-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- 모달 헤더 -->
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">신규 B2B 업체 등록</h2>
+          <p class="text-xs text-slate-500 mt-0.5">등록된 내용은 Google Sheets 온라인 DB에 즉시 추가됩니다.</p>
+        </div>
+        <button type="button" id="close-create-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 모달 폼 -->
+      <form id="create-form" class="flex-1 flex flex-col min-h-0">
+        <div class="flex-1 overflow-y-auto p-6">
+          <div id="create-dynamic-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-2 shrink-0">
+          <button type="button" id="cancel-create-btn" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition">
+            취소
+          </button>
+          <button type="submit" id="submit-create-btn" class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold shadow-sm transition">
+            <span id="create-spinner" class="hidden w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin-fast"></span>
+            <span>업체 등록하기</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4-1. DB API URL 설정 모달
+  ========================================================== -->
+  <div id="api-modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="api-modal-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Google Sheets DB 연결 설정</h2>
+          <p class="text-xs text-slate-500 mt-0.5">새로 배포한 Apps Script 웹 앱 URL을 바로 적용할 수 있습니다.</p>
+        </div>
+        <button type="button" id="close-api-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="overflow-y-auto">
+        <form id="api-url-form" class="p-6 space-y-4">
+          <div>
+            <label for="api-url-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Apps Script 웹 앱 URL (<code class="bg-slate-100 px-1 rounded">/exec</code>)</label>
+            <input
+              type="url"
+              id="api-url-input"
+              required
+              placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <p class="text-[11px] text-slate-500 mt-1.5">※ 방금 <strong>[새 배포]</strong>를 완료하셨다면 새로 발급된 URL을 여기에 붙여넣으세요.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <button type="button" id="reset-api-url-btn" class="text-xs font-semibold text-slate-500 hover:text-slate-800 underline">
+              기본 URL로 복원
+            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" id="cancel-api-modal-btn" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition">
+                취소
+              </button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                저장 및 연결
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- 시트 이름 불일치 / CORS 해결용 안전판 Apps Script 코드 복사 영역 -->
+        <div class="px-6 pb-6 pt-4 border-t border-slate-100 bg-slate-50/60 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-slate-800">연결 오류가 계속된다면? (시트 이름 자동 인식 코드)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">시트 이름이 <code class="bg-slate-200/70 px-1 rounded">leads</code>가 아니어도 첫 번째 시트를 자동 인식하며 CORS 우회를 지원합니다.</p>
+            </div>
+            <button type="button" id="copy-script-btn" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+              Apps Script 코드 복사
+            </button>
+          </div>
+          <ol class="text-[11px] text-slate-600 list-decimal list-inside space-y-1">
+            <li>위 버튼으로 코드를 복사해 Apps Script 에디터에 전체 덮어쓰고 <strong>저장</strong>합니다.</li>
+            <li>우측 상단 <strong>[배포] → [배포 관리] → 연필 아이콘 → 버전: 새 버전</strong> 선택 후 <strong>[배포]</strong>를 누릅니다.</li>
+            <li><strong>액세스 권한이 있는 사용자</strong>가 <strong>모든 사용자</strong>인지 확인 후 다시 연결해 보세요.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       5. 토스트 알림 컨테이너
+  ========================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =========================================================
+       애플리케이션 로직 (Pure Vanilla JS)
+  ========================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================
+         상수 및 기본 설정
+      ======================================================== */
+      const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzpDtpElz5vOAhpro198VafQ0TQBnTfRfr3Us-egT02I3CxK5vpM4UzepZnLDVp1YRvMg/exec';
+      const STORAGE_API_URL_KEY = 'syncfit_b2b_api_url';
+      const STORAGE_DEMO_ROWS_KEY = 'syncfit_b2b_demo_rows';
+      const ACCESS_CODE = '1004';
+      const SESSION_USER_KEY = 'syncfit_b2b_user';
+      const PRESET_STAFF = ['이혁진', '이승현', '손대웅'];
+      const DEFAULT_STATUS_LIST = ['미접촉', '전화연결', '미팅예정', '미팅완료', '제안발송', '계약완료', '보류'];
+      const PAGE_SIZE = 50;
+      const AUTO_SYNC_INTERVAL_MS = 30000;
+
+      // 시트가 완전히 비어 있을 때 사용할 기본 스키마
+      const FALLBACK_HEADERS = ['id', '업체명', '연락처', '지역', 'status', 'owner', 'memo', 'updatedAt', 'updatedBy'];
+
+      // 시트 이름 자동 인식 + JSON 에러 반환 + JSONP 우회 지원 Apps Script 안전판 코드
+      const SAFE_APPS_SCRIPT_CODE = [
+        "const SHEET_NAME = 'leads';",
+        "",
+        "function getTargetSheet() {",
+        "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
+        "  return ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];",
+        "}",
+        "",
+        "function buildOutput(obj, callback) {",
+        "  const json = JSON.stringify(obj);",
+        "  if (callback) {",
+        "    return ContentService.createTextOutput(callback + '(' + json + ');')",
+        "      .setMimeType(ContentService.MimeType.JAVASCRIPT);",
+        "  }",
+        "  return ContentService.createTextOutput(json)",
+        "    .setMimeType(ContentService.MimeType.JSON);",
+        "}",
+        "",
+        "function doGet(e) {",
+        "  const callback = e && e.parameter ? e.parameter.callback : '';",
+        "  try {",
+        "    const sheet = getTargetSheet();",
+        "    const values = sheet.getDataRange().getValues();",
+        "    if (values.length === 0) return buildOutput([], callback);",
+        "    const headers = values[0];",
+        "    const rows = values.slice(1).map((row, i) => {",
+        "      const obj = { _rowIndex: i + 2 };",
+        "      headers.forEach((h, idx) => obj[h] = row[idx]);",
+        "      return obj;",
+        "    });",
+        "    return buildOutput(rows, callback);",
+        "  } catch (err) {",
+        "    return buildOutput({ ok: false, error: String(err) }, callback);",
+        "  }",
+        "}",
+        "",
+        "function doPost(e) {",
+        "  const lock = LockService.getScriptLock();",
+        "  lock.waitLock(10000);",
+        "  try {",
+        "    const payload = JSON.parse(e.postData.contents);",
+        "    const sheet = getTargetSheet();",
+        "    const lastCol = Math.max(1, sheet.getLastColumn());",
+        "    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];",
+        "    const idColIndex = headers.indexOf('id');",
+        "    const data = sheet.getDataRange().getValues();",
+        "    let targetRow = -1;",
+        "",
+        "    if (payload._rowIndex) {",
+        "      targetRow = Number(payload._rowIndex);",
+        "    } else if (idColIndex !== -1 && payload.id) {",
+        "      for (let i = 1; i < data.length; i++) {",
+        "        if (String(data[i][idColIndex]) === String(payload.id)) {",
+        "          targetRow = i + 1;",
+        "          break;",
+        "        }",
+        "      }",
+        "    }",
+        "",
+        "    const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');",
+        "    payload.updatedAt = now;",
+        "",
+        "    if (targetRow > 1) {",
+        "      headers.forEach((h, colIdx) => {",
+        "        if (payload[h] !== undefined) {",
+        "          sheet.getRange(targetRow, colIdx + 1).setValue(payload[h]);",
+        "        }",
+        "      });",
+        "      return buildOutput({ ok: true, mode: 'updated', updatedAt: now });",
+        "    } else {",
+        "      const newRow = headers.map(h => payload[h] !== undefined ? payload[h] : '');",
+        "      sheet.appendRow(newRow);",
+        "      return buildOutput({ ok: true, mode: 'inserted', updatedAt: now });",
+        "    }",
+        "  } catch (err) {",
+        "    return buildOutput({ ok: false, error: String(err) });",
+        "  } finally {",
+        "    lock.releaseLock();",
+        "  }",
+        "}"
+      ].join('\n');
+
+      // 연결 전 테스트용 데모 데이터
+      const DEMO_SEED_ROWS = [
+        { _rowIndex: 2, id: '1', 업체명: '강남 피트니스랩 본점', 연락처: '02-555-1201', 지역: '서울 강남구', status: '미팅예정', owner: '이혁진', memo: '[12/20 14:20 이혁진] 원장님 통화 완료, 다음주 화요일 방문 시연 예정', updatedAt: '2026-12-20 14:20:00', updatedBy: '이혁진' },
+        { _rowIndex: 3, id: '2', 업체명: '분당 코어필라테스', 연락처: '031-712-4402', 지역: '경기 성남시', status: '제안발송', owner: '이승현', memo: '[12/20 11:05 이승현] 20인 규모 B2B 도입 견적서 메일 발송 완료', updatedAt: '2026-12-20 11:05:00', updatedBy: '이승현' },
+        { _rowIndex: 4, id: '3', 업체명: '용인 바디밸런스짐', 연락처: '031-265-8890', 지역: '경기 용인시', status: '미접촉', owner: '', memo: '', updatedAt: '', updatedBy: '' },
+        { _rowIndex: 5, id: '4', 업체명: '판교 웰니스센터', 연락처: '031-801-3320', 지역: '경기 성남시', status: '계약완료', owner: '손대웅', memo: '[12/19 17:40 손대웅] 연간 계약 체결 완료, 1월 2일 세팅 예정', updatedAt: '2026-12-19 17:40:00', updatedBy: '손대웅' },
+      ];
+
+      /* ========================================================
+         전역 상태
+      ======================================================== */
+      const state = {
+        apiUrl: localStorage.getItem(STORAGE_API_URL_KEY) || DEFAULT_API_URL,
+        demoMode: false,
+        currentUser: null,
+        selectedLoginStaff: '이혁진',
+        rawRows: [],
+        filteredRows: [],
+        headers: [],
+        colMap: {
+          status: null,
+          owner: null,
+          memo: null,
+          updatedAt: null,
+          updatedBy: null,
+          title: null,
+          id: null,
+        },
+        filters: {
+          search: '',
+          owner: 'ALL',
+          status: 'ALL',
+          kpi: 'all',
+        },
+        currentPage: 1,
+        editingRow: null,
+        isFetching: false,
+        isSaving: false,
+        autoSyncTimer: null,
+      };
+
+      /* ========================================================
+         DOM 요소 참조
+      ======================================================== */
+      const dom = {
+        // 로그인
+        loginScreen: document.getElementById('login-screen'),
+        loginForm: document.getElementById('login-form'),
+        staffBtns: document.querySelectorAll('.staff-btn'),
+        customNameWrapper: document.getElementById('custom-name-wrapper'),
+        customNameInput: document.getElementById('custom-name-input'),
+        loginPassword: document.getElementById('login-password'),
+        loginError: document.getElementById('login-error'),
+        loginErrorText: document.getElementById('login-error-text'),
+
+        // 메인 앱
+        appScreen: document.getElementById('app-screen'),
+        userAvatar: document.getElementById('user-avatar'),
+        currentUserName: document.getElementById('current-user-name'),
+        logoutBtn: document.getElementById('logout-btn'),
+        openApiModalBtn: document.getElementById('open-api-modal-btn'),
+        syncDot: document.getElementById('sync-dot'),
+        lastSyncText: document.getElementById('last-sync-text'),
+        autoSyncToggle: document.getElementById('auto-sync-toggle'),
+
+        // 에러 및 데모 배너
+        errorBanner: document.getElementById('error-banner'),
+        errorBannerDetail: document.getElementById('error-banner-detail'),
+        testApiLink: document.getElementById('test-api-link'),
+        bannerEditApiBtn: document.getElementById('banner-edit-api-btn'),
+        enterDemoBtn: document.getElementById('enter-demo-btn'),
+        retryFetchBtn: document.getElementById('retry-fetch-btn'),
+        demoBanner: document.getElementById('demo-banner'),
+        exitDemoBtn: document.getElementById('exit-demo-btn'),
+
+        // API 설정 모달
+        apiModalRoot: document.getElementById('api-modal-root'),
+        apiModalBackdrop: document.getElementById('api-modal-backdrop'),
+        closeApiModalBtn: document.getElementById('close-api-modal-btn'),
+        cancelApiModalBtn: document.getElementById('cancel-api-modal-btn'),
+        apiUrlForm: document.getElementById('api-url-form'),
+        apiUrlInput: document.getElementById('api-url-input'),
+        resetApiUrlBtn: document.getElementById('reset-api-url-btn'),
+        copyScriptBtn: document.getElementById('copy-script-btn'),
+
+        // KPI
+        kpiTotal: document.getElementById('kpi-total'),
+        kpiUntouched: document.getElementById('kpi-untouched'),
+        kpiProgress: document.getElementById('kpi-progress'),
+        kpiCompleted: document.getElementById('kpi-completed'),
+        kpiCards: document.querySelectorAll('.kpi-card'),
+
+        // 툴바
+        searchInput: document.getElementById('search-input'),
+        ownerFilter: document.getElementById('owner-filter'),
+        statusFilter: document.getElementById('status-filter'),
+        resetFilterBtn: document.getElementById('reset-filter-btn'),
+        refreshBtn: document.getElementById('refresh-btn'),
+        refreshIcon: document.getElementById('refresh-icon'),
+        openCreateBtn: document.getElementById('open-create-btn'),
+
+        // 테이블
+        filteredCount: document.getElementById('filtered-count'),
+        paginationInfo: document.getElementById('pagination-info'),
+        tableLoading: document.getElementById('table-loading'),
+        tableHead: document.getElementById('table-head'),
+        tableBody: document.getElementById('table-body'),
+        emptyState: document.getElementById('empty-state'),
+        paginationBar: document.getElementById('pagination-bar'),
+        prevPageBtn: document.getElementById('prev-page-btn'),
+        nextPageBtn: document.getElementById('next-page-btn'),
+        pageIndicator: document.getElementById('page-indicator'),
+
+        // 수정 드로어
+        editDrawerRoot: document.getElementById('edit-drawer-root'),
+        editDrawerBackdrop: document.getElementById('edit-drawer-backdrop'),
+        editDrawerPanel: document.getElementById('edit-drawer-panel'),
+        closeDrawerBtn: document.getElementById('close-drawer-btn'),
+        cancelDrawerBtn: document.getElementById('cancel-drawer-btn'),
+        drawerRowBadge: document.getElementById('drawer-row-badge'),
+        drawerUpdatedMeta: document.getElementById('drawer-updated-meta'),
+        drawerTitle: document.getElementById('drawer-title'),
+        editForm: document.getElementById('edit-form'),
+        drawerStatusSection: document.getElementById('drawer-status-section'),
+        drawerStatusPills: document.getElementById('drawer-status-pills'),
+        drawerStatusInput: document.getElementById('drawer-status-input'),
+        drawerOwnerSection: document.getElementById('drawer-owner-section'),
+        drawerOwnerSelect: document.getElementById('drawer-owner-select'),
+        drawerOwnerCustom: document.getElementById('drawer-owner-custom'),
+        assignMeBtn: document.getElementById('assign-me-btn'),
+        drawerMemoSection: document.getElementById('drawer-memo-section'),
+        drawerMemoInput: document.getElementById('drawer-memo-input'),
+        stampMemoBtn: document.getElementById('stamp-memo-btn'),
+        drawerDynamicFields: document.getElementById('drawer-dynamic-fields'),
+        drawerSaverName: document.getElementById('drawer-saver-name'),
+        saveEditBtn: document.getElementById('save-edit-btn'),
+        saveEditSpinner: document.getElementById('save-edit-spinner'),
+        saveEditLabel: document.getElementById('save-edit-label'),
+
+        // 신규 등록 모달
+        createModalRoot: document.getElementById('create-modal-root'),
+        createModalBackdrop: document.getElementById('create-modal-backdrop'),
+        closeCreateBtn: document.getElementById('close-create-btn'),
+        cancelCreateBtn: document.getElementById('cancel-create-btn'),
+        createForm: document.getElementById('create-form'),
+        createDynamicFields: document.getElementById('create-dynamic-fields'),
+        submitCreateBtn: document.getElementById('submit-create-btn'),
+        createSpinner: document.getElementById('create-spinner'),
+
+        // 토스트
+        toastContainer: document.getElementById('toast-container'),
+      };
+
+      /* ========================================================
+         유틸리티 함수
+      ======================================================== */
+      /**
+       * iFrame 환경에서도 안전하게 텍스트를 클립보드에 복사
+       */
+      function copyTextToClipboard(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (e) {
+          copied = false;
+        }
+        document.body.removeChild(textarea);
+        return copied;
+      }
+
+      /**
+       * CORS 차단 시 JSONP 방식으로 GET 데이터 조회 폴백
+       */
+      function fetchViaJsonp(baseUrl) {
+        return new Promise((resolve, reject) => {
+          const cbName = '__syncfit_jsonp_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const script = document.createElement('script');
+          let settled = false;
+
+          const cleanup = () => {
+            if (script.parentNode) script.parentNode.removeChild(script);
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          };
+
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(new Error('JSONP 응답 시간 초과'));
+          }, 8000);
+
+          window[cbName] = (data) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            resolve(data);
+          };
+
+          script.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            reject(new Error('JSONP 로드 실패'));
+          };
+
+          const sep = baseUrl.includes('?') ? '&' : '?';
+          script.src = `${baseUrl}${sep}callback=${cbName}&t=${Date.now()}`;
+          document.head.appendChild(script);
+        });
+      }
+
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * 우측 하단 토스트 알림 표시
+       */
+      function showToast(message, type = 'info') {
+        if (!dom.toastContainer) return;
+
+        const styleMap = {
+          success: {
+            wrap: 'bg-emerald-900 text-white border-emerald-700',
+            icon: '<svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+          },
+          error: {
+            wrap: 'bg-rose-900 text-white border-rose-700',
+            icon: '<svg class="w-4 h-4 text-rose-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>',
+          },
+          info: {
+            wrap: 'bg-slate-900 text-white border-slate-700',
+            icon: '<svg class="w-4 h-4 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg>',
+          },
+        };
+
+        const theme = styleMap[type] || styleMap.info;
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto toast-enter flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium ${theme.wrap}`;
+        toast.innerHTML = `${theme.icon}<span class="leading-snug">${escapeHtml(message)}</span>`;
+
+        dom.toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 260);
+        }, 3200);
+      }
+
+      /**
+       * ISO 날짜 문자열을 한국 시간(YYYY-MM-DD HH:mm)으로 보기 좋게 변환
+       */
+      function formatCellValue(val) {
+        if (val === null || val === undefined) return '';
+        const str = String(val).trim();
+        // ISO 8601 형식(예: 2026-12-20T09:15:00.000Z) 감지
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(str)) {
+          const d = new Date(str);
+          if (!Number.isNaN(d.getTime())) {
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+          }
+        }
+        return str;
+      }
+
+      function getNowStamp() {
+        const now = new Date();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        return `${mm}/${dd} ${hh}:${min}`;
+      }
+
+      function getNowFullTimestamp() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        const sec = String(now.getSeconds()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec}`;
+      }
+
+      function loadDemoRows() {
+        try {
+          const saved = localStorage.getItem(STORAGE_DEMO_ROWS_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {
+          // 무시하고 기본 시드 반환
+        }
+        return DEMO_SEED_ROWS.map((r) => ({ ...r }));
+      }
+
+      function saveDemoRows(rows) {
+        try {
+          localStorage.setItem(STORAGE_DEMO_ROWS_KEY, JSON.stringify(rows));
+        } catch (e) {
+          // 저장 공간 제한 시 메모리만 유지
+        }
+      }
+
+      function hydrateRows(rows) {
+        state.rawRows = rows;
+        if (rows.length > 0) {
+          const keySet = new Set();
+          rows.forEach((r) => {
+            Object.keys(r).forEach((k) => {
+              if (k !== '_rowIndex' && k.trim() !== '') {
+                keySet.add(k);
+              }
+            });
+          });
+          state.headers = Array.from(keySet);
+        } else {
+          state.headers = [...FALLBACK_HEADERS];
+        }
+        state.colMap = detectColumns(state.headers);
+        populateDynamicFilters();
+        applyFiltersAndRender();
+      }
+
+      /**
+       * 상태값에 따른 뱃지 색상 반환
+       */
+      function getStatusBadgeClass(status) {
+        const s = String(status || '').trim();
+        if (!s || s === '미접촉' || s.includes('대기')) {
+          return 'bg-slate-100 text-slate-600 border-slate-200';
+        }
+        if (s.includes('계약') || s.includes('완료') && !s.includes('미팅')) {
+          return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        }
+        if (s.includes('보류') || s.includes('거절') || s.includes('실패') || s.includes('중단')) {
+          return 'bg-rose-50 text-rose-700 border-rose-200';
+        }
+        if (s.includes('제안') || s.includes('견적')) {
+          return 'bg-violet-50 text-violet-700 border-violet-200';
+        }
+        if (s.includes('미팅')) {
+          return 'bg-amber-50 text-amber-800 border-amber-200';
+        }
+        if (s.includes('전화') || s.includes('컨택') || s.includes('연결') || s.includes('진행')) {
+          return 'bg-sky-50 text-sky-700 border-sky-200';
+        }
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      }
+
+      /**
+       * 상태 카테고리 분류 (KPI 집계용)
+       */
+      function classifyStatus(status) {
+        const s = String(status || '').trim();
+        if (!s || s === '미접촉' || s === '대기') return 'untouched';
+        if (s.includes('계약') || s === '성사' || s === '완료') return 'completed';
+        return 'inprogress';
+      }
+
+      /**
+       * 동적 시트 헤더에서 핵심 의미 컬럼 자동 매핑
+       */
+      function detectColumns(headers) {
+        const findCol = (candidates) => {
+          // 1) 완전 일치 우선
+          for (const c of candidates) {
+            const exact = headers.find((h) => h.trim().toLowerCase() === c.toLowerCase());
+            if (exact) return exact;
+          }
+          // 2) 부분 포함
+          for (const c of candidates) {
+            const partial = headers.find((h) => h.trim().toLowerCase().includes(c.toLowerCase()));
+            if (partial) return partial;
+          }
+          return null;
+        };
+
+        return {
+          status: findCol(['status', '진행단계', '진행상태', '영업상태', '상태', '단계']),
+          owner: findCol(['owner', '담당자', '영업담당자', '영업담당', '담당']),
+          memo: findCol(['memo', '메모', '상담이력', '상담내용', '진행내용', '비고', '특이사항', '코멘트', '이력']),
+          updatedAt: findCol(['updatedAt', '최종수정일시', '수정일시', '업데이트일시', '수정일']),
+          updatedBy: findCol(['updatedBy', '최종수정자', '수정자', '업데이트자']),
+          title: findCol(['업체명', '회사명', '상호명', '상호', '고객사', '센터명', '지점명', '매장명', 'company', 'name']),
+          id: findCol(['id', '번호', 'no', '연번']),
+        };
+      }
+
+      /* ========================================================
+         로그인 / 로그아웃 처리
+      ======================================================== */
+      function updateStaffButtonUI() {
+        dom.staffBtns.forEach((btn) => {
+          const isSelected = btn.dataset.staff === state.selectedLoginStaff;
+          if (isSelected) {
+            btn.className = 'staff-btn px-4 py-2.5 rounded-xl border-2 text-sm font-bold transition-all text-indigo-700 border-indigo-600 bg-indigo-50/70 shadow-sm';
+          } else {
+            btn.className = 'staff-btn px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all text-slate-700 border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40';
+          }
+        });
+
+        if (state.selectedLoginStaff === '__custom__') {
+          dom.customNameWrapper.classList.remove('hidden');
+          dom.customNameInput.focus();
+        } else {
+          dom.customNameWrapper.classList.add('hidden');
+        }
+      }
+
+      function showLoginError(msg) {
+        dom.loginErrorText.textContent = msg;
+        dom.loginError.classList.remove('hidden');
+      }
+
+      function hideLoginError() {
+        dom.loginError.classList.add('hidden');
+      }
+
+      function enterApp(userName) {
+        state.currentUser = userName;
+        sessionStorage.setItem(SESSION_USER_KEY, userName);
+
+        dom.currentUserName.textContent = userName;
+        dom.userAvatar.textContent = userName.charAt(0);
+        dom.drawerSaverName.textContent = userName;
+
+        dom.loginScreen.classList.add('hidden');
+        dom.appScreen.classList.remove('hidden');
+
+        fetchLeads(false);
+        startAutoSync();
+      }
+
+      function logout() {
+        stopAutoSync();
+        sessionStorage.removeItem(SESSION_USER_KEY);
+        state.currentUser = null;
+        dom.loginPassword.value = '';
+        hideLoginError();
+        closeEditDrawer();
+        closeCreateModal();
+
+        dom.appScreen.classList.add('hidden');
+        dom.loginScreen.classList.remove('hidden');
+      }
+
+      /* ========================================================
+         Google Apps Script API 통신 (GET / POST)
+      ======================================================== */
+      async function fetchLeads(silent = false) {
+        // 데모 모드일 경우 로컬 데이터로 즉시 렌더링
+        if (state.demoMode) {
+          const demoRows = loadDemoRows();
+          dom.errorBanner.classList.add('hidden');
+          dom.demoBanner.classList.remove('hidden');
+          dom.syncDot.className = 'w-2 h-2 rounded-full bg-indigo-500';
+          dom.lastSyncText.textContent = `데모 모드 (${getNowStamp()})`;
+          hydrateRows(demoRows);
+          return;
+        }
+
+        if (state.isFetching) return;
+        state.isFetching = true;
+
+        if (!silent) {
+          dom.tableLoading.classList.remove('hidden');
+        }
+        dom.refreshIcon.classList.add('animate-spin-fast');
+        dom.testApiLink.href = state.apiUrl;
+
+        try {
+          // 캐시 방지를 위한 타임스탬프 쿼리 추가
+          const url = `${state.apiUrl}${state.apiUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+          let data;
+
+          try {
+            const res = await fetch(url, {
+              method: 'GET',
+              mode: 'cors',
+              credentials: 'omit',
+              redirect: 'follow',
+            });
+
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status} 응답 오류가 발생했습니다.`);
+            }
+
+            const rawText = await res.text();
+            try {
+              data = JSON.parse(rawText);
+            } catch (parseErr) {
+              throw new Error('서버에서 JSON이 아닌 응답을 반환했습니다. Apps Script 웹 앱 권한 또는 시트 이름을 확인해 주세요.');
+            }
+          } catch (fetchErr) {
+            // fetch가 CORS/리다이렉트 등으로 차단된 경우 JSONP로 1회 자동 우회 시도
+            try {
+              data = await fetchViaJsonp(state.apiUrl);
+            } catch (jsonpErr) {
+              throw fetchErr;
+            }
+          }
+
+          if (data && !Array.isArray(data) && data.ok === false) {
+            throw new Error(`Apps Script 오류: ${data.error || '알 수 없는 오류'}`);
+          }
+
+          // 배열 형태 또는 { data: [...] } 형태 모두 유연하게 지원
+          const rows = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+
+          // 연결 성공 UI 업데이트
+          dom.errorBanner.classList.add('hidden');
+          dom.demoBanner.classList.add('hidden');
+          dom.syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          dom.lastSyncText.textContent = `최종 동기화 ${getNowStamp()}`;
+
+          hydrateRows(rows);
+          startAutoSync();
+        } catch (err) {
+          console.warn('[DB 연결 대기/오류]', err?.message || err);
+          stopAutoSync(); // 연결 실패 상태에서 불필요한 30초 반복 에러 방지
+          dom.syncDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          dom.lastSyncText.textContent = '연결 오류';
+
+          const isNetworkCors = err instanceof TypeError || /Failed to fetch/i.test(String(err?.message));
+          dom.errorBannerDetail.textContent = isNetworkCors
+            ? '브라우저 요청이 차단되었거나 Apps Script 실행 중 오류가 발생했습니다. 오른쪽 [API 직접 확인 (새 탭)]을 눌러 실제 응답을 확인해 주세요.'
+            : (err.message || '네트워크 오류가 발생했습니다.');
+          dom.errorBanner.classList.remove('hidden');
+
+          if (!silent) {
+            showToast('DB 연결에 실패했습니다. 상단 안내를 확인하거나 데모 모드를 이용해 주세요.', 'error');
+          }
+        } finally {
+          state.isFetching = false;
+          dom.tableLoading.classList.add('hidden');
+          dom.refreshIcon.classList.remove('animate-spin-fast');
+        }
+      }
+
+      /**
+       * Apps Script로 POST 전송 (CORS 프리플라이트 방지를 위해 text/plain 사용)
+       */
+      async function postToSheet(payload) {
+        // 데모 모드일 경우 로컬 데이터 업데이트
+        if (state.demoMode) {
+          const rows = loadDemoRows();
+          const nowStr = getNowFullTimestamp();
+          const updatedAtKey = state.colMap.updatedAt || 'updatedAt';
+          const updatedByKey = state.colMap.updatedBy || 'updatedBy';
+
+          if (payload._rowIndex !== undefined) {
+            const idx = rows.findIndex((r) => String(r._rowIndex) === String(payload._rowIndex));
+            if (idx !== -1) {
+              rows[idx] = {
+                ...rows[idx],
+                ...payload,
+                [updatedAtKey]: nowStr,
+                updatedAt: nowStr,
+                [updatedByKey]: state.currentUser,
+                updatedBy: state.currentUser,
+              };
+            }
+          } else {
+            const maxRow = rows.reduce((m, r) => Math.max(m, Number(r._rowIndex) || 1), 1);
+            rows.push({
+              ...payload,
+              _rowIndex: maxRow + 1,
+              [updatedAtKey]: nowStr,
+              updatedAt: nowStr,
+              [updatedByKey]: state.currentUser,
+              updatedBy: state.currentUser,
+            });
+          }
+
+          saveDemoRows(rows);
+          return { ok: true, mode: 'demo', updatedAt: nowStr };
+        }
+
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          mode: 'cors',
+          credentials: 'omit',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: JSON.stringify(payload),
+          redirect: 'follow',
+        });
+
+        if (!res.ok) {
+          throw new Error(`저장 요청 실패 (HTTP ${res.status})`);
+        }
+
+        const text = await res.text();
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed && parsed.ok === false) {
+            throw new Error(parsed.error || '시트 저장 중 오류가 발생했습니다.');
+          }
+          return parsed;
+        } catch (e) {
+          if (res.ok) return { ok: true };
+          throw e;
+        }
+      }
+
+      /* ========================================================
+         데모 모드 & API URL 설정 모달 제어
+      ======================================================== */
+      function enterDemoMode() {
+        state.demoMode = true;
+        stopAutoSync();
+        dom.errorBanner.classList.add('hidden');
+        dom.demoBanner.classList.remove('hidden');
+        fetchLeads(false);
+        showToast('데모 모드로 전환되었습니다. 모든 기능을 자유롭게 테스트해 보세요.', 'info');
+      }
+
+      function exitDemoMode() {
+        state.demoMode = false;
+        dom.demoBanner.classList.add('hidden');
+        fetchLeads(false);
+      }
+
+      function openApiModal() {
+        dom.apiUrlInput.value = state.apiUrl;
+        dom.apiModalRoot.classList.remove('hidden');
+        dom.apiModalRoot.classList.add('flex');
+        dom.apiUrlInput.focus();
+      }
+
+      function closeApiModal() {
+        dom.apiModalRoot.classList.add('hidden');
+        dom.apiModalRoot.classList.remove('flex');
+      }
+
+      /* ========================================================
+         자동 동기화 (다른 직원이 수정한 내용 실시간 반영)
+      ======================================================== */
+      function startAutoSync() {
+        stopAutoSync();
+        if (state.demoMode) return;
+        state.autoSyncTimer = setInterval(() => {
+          const isDrawerOpen = !dom.editDrawerRoot.classList.contains('hidden');
+          const isModalOpen = !dom.createModalRoot.classList.contains('hidden');
+          if (dom.autoSyncToggle.checked && !isDrawerOpen && !isModalOpen && !state.isSaving) {
+            fetchLeads(true);
+          }
+        }, AUTO_SYNC_INTERVAL_MS);
+      }
+
+      function stopAutoSync() {
+        if (state.autoSyncTimer) {
+          clearInterval(state.autoSyncTimer);
+          state.autoSyncTimer = null;
+        }
+      }
+
+      /* ========================================================
+         필터 옵션 생성 및 데이터 필터링
+      ======================================================== */
+      function populateDynamicFilters() {
+        const { owner: ownerCol, status: statusCol } = state.colMap;
+
+        // 담당자 필터 갱신
+        const prevOwner = dom.ownerFilter.value;
+        const ownerSet = new Set(PRESET_STAFF);
+        if (state.currentUser) ownerSet.add(state.currentUser);
+        if (ownerCol) {
+          state.rawRows.forEach((r) => {
+            const val = String(r[ownerCol] || '').trim();
+            if (val) ownerSet.add(val);
+          });
+        }
+
+        let ownerOptionsHtml = `
+          <option value="ALL">담당자: 전체</option>
+          <option value="MY">내 담당 (${escapeHtml(state.currentUser || '')})</option>
+          <option value="UNASSIGNED">미배정</option>
+        `;
+        ownerSet.forEach((name) => {
+          ownerOptionsHtml += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+        });
+        dom.ownerFilter.innerHTML = ownerOptionsHtml;
+        if ([...dom.ownerFilter.options].some((o) => o.value === prevOwner)) {
+          dom.ownerFilter.value = prevOwner;
+        }
+
+        // 진행단계 필터 갱신
+        const prevStatus = dom.statusFilter.value;
+        const statusSet = new Set(DEFAULT_STATUS_LIST);
+        if (statusCol) {
+          state.rawRows.forEach((r) => {
+            const val = String(r[statusCol] || '').trim();
+            if (val) statusSet.add(val);
+          });
+        }
+
+        let statusOptionsHtml = `<option value="ALL">진행단계: 전체</option>`;
+        statusSet.forEach((st) => {
+          statusOptionsHtml += `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`;
+        });
+        dom.statusFilter.innerHTML = statusOptionsHtml;
+        if ([...dom.statusFilter.options].some((o) => o.value === prevStatus)) {
+          dom.statusFilter.value = prevStatus;
+        }
+      }
+
+      function updateKPICards() {
+        const statusCol = state.colMap.status;
+        const total = state.rawRows.length;
+        let untouched = 0;
+        let inprogress = 0;
+        let completed = 0;
+
+        state.rawRows.forEach((row) => {
+          const cat = statusCol ? classifyStatus(row[statusCol]) : 'untouched';
+          if (cat === 'untouched') untouched++;
+          else if (cat === 'completed') completed++;
+          else inprogress++;
+        });
+
+        dom.kpiTotal.textContent = total.toLocaleString();
+        dom.kpiUntouched.textContent = untouched.toLocaleString();
+        dom.kpiProgress.textContent = inprogress.toLocaleString();
+        dom.kpiCompleted.textContent = completed.toLocaleString();
+
+        // 선택된 KPI 카드 강조
+        dom.kpiCards.forEach((card) => {
+          if (card.dataset.kpiFilter === state.filters.kpi) {
+            card.classList.add('ring-2', 'ring-indigo-500', 'border-indigo-300');
+          } else {
+            card.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-300');
+          }
+        });
+      }
+
+      function applyFiltersAndRender() {
+        updateKPICards();
+
+        const { search, owner, status, kpi } = state.filters;
+        const keyword = search.trim().toLowerCase();
+        const { owner: ownerCol, status: statusCol } = state.colMap;
+
+        state.filteredRows = state.rawRows.filter((row) => {
+          // 1) KPI 빠른 필터
+          if (kpi !== 'all' && statusCol) {
+            if (classifyStatus(row[statusCol]) !== kpi) return false;
+          }
+
+          // 2) 담당자 필터
+          if (owner !== 'ALL' && ownerCol) {
+            const val = String(row[ownerCol] || '').trim();
+            if (owner === 'MY' && val !== state.currentUser) return false;
+            if (owner === 'UNASSIGNED' && val !== '') return false;
+            if (owner !== 'MY' && owner !== 'UNASSIGNED' && val !== owner) return false;
+          }
+
+          // 3) 진행단계 필터
+          if (status !== 'ALL' && statusCol) {
+            const val = String(row[statusCol] || '').trim() || '미접촉';
+            if (val !== status) return false;
+          }
+
+          // 4) 통합 검색
+          if (keyword) {
+            const matched = state.headers.some((h) => {
+              const cellStr = formatCellValue(row[h]).toLowerCase();
+              return cellStr.includes(keyword);
+            });
+            if (!matched) return false;
+          }
+
+          return true;
+        });
+
+        // 필터 초기화 버튼 노출 여부
+        const isFiltered = keyword !== '' || owner !== 'ALL' || status !== 'ALL' || kpi !== 'all';
+        dom.resetFilterBtn.classList.toggle('hidden', !isFiltered);
+
+        // 페이지 보정
+        const totalPages = Math.max(1, Math.ceil(state.filteredRows.length / PAGE_SIZE));
+        if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+        renderTable();
+      }
+
+      /* ========================================================
+         테이블 렌더링
+      ======================================================== */
+      function getVisibleTableHeaders() {
+        const { updatedAt, updatedBy } = state.colMap;
+        // updatedAt, updatedBy는 맨 끝 "최종 수정" 전용 컬럼으로 합쳐서 표시
+        return state.headers.filter((h) => h !== updatedAt && h !== updatedBy && h !== 'updatedAt' && h !== 'updatedBy');
+      }
+
+      function renderTable() {
+        const visibleHeaders = getVisibleTableHeaders();
+        const { status: statusCol, owner: ownerCol, memo: memoCol, updatedAt: updatedAtCol, updatedBy: updatedByCol, title: titleCol } = state.colMap;
+
+        dom.filteredCount.textContent = state.filteredRows.length.toLocaleString();
+
+        // 1) 테이블 헤더 생성
+        let headHtml = '<tr>';
+        visibleHeaders.forEach((h) => {
+          headHtml += `<th class="px-4 py-3.5 whitespace-nowrap">${escapeHtml(h)}</th>`;
+        });
+        headHtml += `<th class="px-4 py-3.5 whitespace-nowrap">최종 수정</th>`;
+        headHtml += `<th class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 bg-slate-50 shadow-[-6px_0_10px_-6px_rgba(0,0,0,0.06)]">관리</th>`;
+        headHtml += '</tr>';
+        dom.tableHead.innerHTML = headHtml;
+
+        // 2) 빈 상태 처리
+        if (state.filteredRows.length === 0) {
+          dom.tableBody.innerHTML = '';
+          dom.emptyState.classList.remove('hidden');
+          dom.paginationBar.classList.add('hidden');
+          dom.paginationInfo.textContent = '';
+          return;
+        }
+
+        dom.emptyState.classList.add('hidden');
+
+        // 3) 페이지 슬라이싱
+        const totalPages = Math.max(1, Math.ceil(state.filteredRows.length / PAGE_SIZE));
+        const startIdx = (state.currentPage - 1) * PAGE_SIZE;
+        const pageRows = state.filteredRows.slice(startIdx, startIdx + PAGE_SIZE);
+
+        dom.paginationInfo.textContent = `${startIdx + 1}–${startIdx + pageRows.length} / 전체 ${state.filteredRows.length}건`;
+
+        if (totalPages > 1) {
+          dom.paginationBar.classList.remove('hidden');
+          dom.pageIndicator.textContent = `${state.currentPage} / ${totalPages} 페이지`;
+          dom.prevPageBtn.disabled = state.currentPage <= 1;
+          dom.nextPageBtn.disabled = state.currentPage >= totalPages;
+        } else {
+          dom.paginationBar.classList.add('hidden');
+        }
+
+        // 4) 행 렌더링
+        const rowsHtml = pageRows.map((row) => {
+          const rowKey = row._rowIndex !== undefined ? row._rowIndex : '';
+          let cellsHtml = '';
+
+          visibleHeaders.forEach((h) => {
+            const rawVal = row[h];
+            const val = formatCellValue(rawVal);
+
+            if (h === statusCol) {
+              const displayStatus = val || '미접촉';
+              const badgeCls = getStatusBadgeClass(displayStatus);
+              cellsHtml += `
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeCls}">
+                    ${escapeHtml(displayStatus)}
+                  </span>
+                </td>`;
+            } else if (h === ownerCol) {
+              if (val) {
+                const isMine = val === state.currentUser;
+                const chipCls = isMine
+                  ? 'bg-indigo-100 text-indigo-800 border-indigo-200 font-bold'
+                  : 'bg-slate-100 text-slate-700 border-slate-200 font-medium';
+                cellsHtml += `
+                  <td class="px-4 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs border ${chipCls}">
+                      ${escapeHtml(val)}
+                    </span>
+                  </td>`;
+              } else {
+                cellsHtml += `<td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-400">미배정</td>`;
+              }
+            } else if (h === memoCol) {
+              cellsHtml += `
+                <td class="px-4 py-3.5 max-w-[260px]">
+                  <p class="text-xs text-slate-600 truncate" title="${escapeHtml(val)}">
+                    ${val ? escapeHtml(val) : '<span class="text-slate-300">-</span>'}
+                  </p>
+                </td>`;
+            } else if (h === titleCol) {
+              cellsHtml += `
+                <td class="px-4 py-3.5 whitespace-nowrap font-semibold text-slate-900">
+                  ${escapeHtml(val || '-')}
+                </td>`;
+            } else {
+              cellsHtml += `
+                <td class="px-4 py-3.5 whitespace-nowrap text-slate-700 max-w-[220px] truncate" title="${escapeHtml(val)}">
+                  ${escapeHtml(val || '-')}
+                </td>`;
+            }
+          });
+
+          // 최종 수정 정보 (updatedAt / updatedBy)
+          const uAt = formatCellValue(updatedAtCol ? row[updatedAtCol] : row.updatedAt);
+          const uBy = formatCellValue(updatedByCol ? row[updatedByCol] : row.updatedBy);
+          const updatedHtml = (uAt || uBy)
+            ? `<div class="text-xs text-slate-600 font-medium">${escapeHtml(uBy || '-')}</div>
+               <div class="text-[11px] text-slate-400">${escapeHtml(uAt || '')}</div>`
+            : `<span class="text-xs text-slate-300">-</span>`;
+
+          cellsHtml += `<td class="px-4 py-3.5 whitespace-nowrap">${updatedHtml}</td>`;
+
+          // 우측 고정 수정 버튼
+          cellsHtml += `
+            <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 bg-white group-hover:bg-indigo-50/40 shadow-[-6px_0_10px_-6px_rgba(0,0,0,0.06)] transition-colors">
+              <button type="button" class="edit-row-btn px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 hover:text-indigo-700 text-xs font-semibold text-slate-700 transition">
+                수정
+              </button>
+            </td>`;
+
+          return `<tr data-row-index="${escapeHtml(rowKey)}" class="data-row group hover:bg-indigo-50/40 cursor-pointer transition-colors">${cellsHtml}</tr>`;
+        }).join('');
+
+        dom.tableBody.innerHTML = rowsHtml;
+      }
+
+      /* ========================================================
+         우측 수정 슬라이드 패널 (열기 / 닫기 / 저장)
+      ======================================================== */
+      function openEditDrawer(row) {
+        state.editingRow = { ...row };
+        const { status: statusCol, owner: ownerCol, memo: memoCol, updatedAt: updatedAtCol, updatedBy: updatedByCol, title: titleCol } = state.colMap;
+
+        // 헤더 메타 정보
+        dom.drawerRowBadge.textContent = row._rowIndex ? `ROW #${row._rowIndex}` : 'RECORD';
+        const titleVal = titleCol ? formatCellValue(row[titleCol]) : formatCellValue(row[state.headers[0]]);
+        dom.drawerTitle.textContent = titleVal || '업체 상세 수정';
+
+        const uAt = formatCellValue(updatedAtCol ? row[updatedAtCol] : row.updatedAt);
+        const uBy = formatCellValue(updatedByCol ? row[updatedByCol] : row.updatedBy);
+        dom.drawerUpdatedMeta.textContent = (uAt || uBy) ? `최근 수정: ${uBy || ''} ${uAt || ''}`.trim() : '수정 이력 없음';
+
+        // 1) 진행단계 퀵 버튼 렌더링
+        const currentStatus = statusCol ? (formatCellValue(row[statusCol]) || '미접촉') : (formatCellValue(row.status) || '미접촉');
+        const statusSet = new Set(DEFAULT_STATUS_LIST);
+        if (currentStatus) statusSet.add(currentStatus);
+
+        dom.drawerStatusInput.value = currentStatus;
+        renderDrawerStatusPills(Array.from(statusSet), currentStatus);
+
+        // 2) 담당자 셀렉트 렌더링
+        const currentOwner = ownerCol ? formatCellValue(row[ownerCol]) : formatCellValue(row.owner);
+        const ownerSet = new Set(PRESET_STAFF);
+        if (state.currentUser) ownerSet.add(state.currentUser);
+        if (currentOwner) ownerSet.add(currentOwner);
+
+        let ownerOptHtml = `<option value="">미배정</option>`;
+        ownerSet.forEach((name) => {
+          ownerOptHtml += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+        });
+        ownerOptHtml += `<option value="__custom__">직접 입력...</option>`;
+        dom.drawerOwnerSelect.innerHTML = ownerOptHtml;
+        dom.drawerOwnerSelect.value = currentOwner || '';
+        dom.drawerOwnerCustom.classList.add('hidden');
+        dom.drawerOwnerCustom.value = '';
+
+        // 3) 메모 렌더링
+        const currentMemo = memoCol ? formatCellValue(row[memoCol]) : formatCellValue(row.memo);
+        dom.drawerMemoInput.value = currentMemo;
+
+        // 4) 나머지 동적 필드 렌더링
+        const excludedCols = new Set([statusCol, ownerCol, memoCol, updatedAtCol, updatedByCol, 'status', 'owner', 'memo', 'updatedAt', 'updatedBy']);
+        const otherHeaders = state.headers.filter((h) => !excludedCols.has(h));
+
+        if (otherHeaders.length === 0) {
+          dom.drawerDynamicFields.innerHTML = `<p class="text-xs text-slate-400 col-span-2">추가 기본 정보 컬럼이 없습니다.</p>`;
+        } else {
+          dom.drawerDynamicFields.innerHTML = otherHeaders.map((h) => {
+            const val = formatCellValue(row[h]);
+            const isId = h === state.colMap.id;
+            return `
+              <div class="${val.length > 30 ? 'sm:col-span-2' : ''}">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">${escapeHtml(h)}</label>
+                <input
+                  type="text"
+                  data-field="${escapeHtml(h)}"
+                  value="${escapeHtml(val)}"
+                  ${isId ? 'readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm cursor-not-allowed"' : 'class="dynamic-edit-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"'}
+                />
+              </div>`;
+          }).join('');
+        }
+
+        // 애니메이션 열기
+        dom.editDrawerRoot.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          dom.editDrawerBackdrop.classList.remove('opacity-0');
+          dom.editDrawerPanel.classList.remove('translate-x-full');
+        });
+      }
+
+      function renderDrawerStatusPills(list, activeVal) {
+        dom.drawerStatusPills.innerHTML = list.map((st) => {
+          const isActive = st === activeVal;
+          const cls = isActive
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700';
+          return `<button type="button" data-status-pill="${escapeHtml(st)}" class="status-pill-btn px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${cls}">${escapeHtml(st)}</button>`;
+        }).join('');
+      }
+
+      function closeEditDrawer() {
+        if (dom.editDrawerRoot.classList.contains('hidden')) return;
+        dom.editDrawerBackdrop.classList.add('opacity-0');
+        dom.editDrawerPanel.classList.add('translate-x-full');
+        setTimeout(() => {
+          dom.editDrawerRoot.classList.add('hidden');
+          state.editingRow = null;
+        }, 230);
+      }
+
+      async function handleSaveEdit(e) {
+        e.preventDefault();
+        if (!state.editingRow || state.isSaving) return;
+
+        state.isSaving = true;
+        dom.saveEditBtn.disabled = true;
+        dom.saveEditSpinner.classList.remove('hidden');
+        dom.saveEditLabel.textContent = '저장 중...';
+
+        try {
+          const payload = {};
+          if (state.editingRow._rowIndex !== undefined) {
+            payload._rowIndex = state.editingRow._rowIndex;
+          }
+          if (state.colMap.id && state.editingRow[state.colMap.id] !== undefined) {
+            payload[state.colMap.id] = state.editingRow[state.colMap.id];
+          }
+
+          // 핵심 필드 매핑
+          const statusKey = state.colMap.status || 'status';
+          const ownerKey = state.colMap.owner || 'owner';
+          const memoKey = state.colMap.memo || 'memo';
+          const updatedByKey = state.colMap.updatedBy || 'updatedBy';
+
+          const newStatus = dom.drawerStatusInput.value.trim();
+          let newOwner = dom.drawerOwnerSelect.value === '__custom__'
+            ? dom.drawerOwnerCustom.value.trim()
+            : dom.drawerOwnerSelect.value.trim();
+          const newMemo = dom.drawerMemoInput.value;
+
+          payload[statusKey] = newStatus;
+          payload[ownerKey] = newOwner;
+          payload[memoKey] = newMemo;
+          payload[updatedByKey] = state.currentUser;
+          // Apps Script 기본 키 호환성 유지
+          payload.updatedBy = state.currentUser;
+
+          // 동적 필드 값 수집
+          dom.drawerDynamicFields.querySelectorAll('.dynamic-edit-input').forEach((input) => {
+            const key = input.dataset.field;
+            if (key) payload[key] = input.value.trim();
+          });
+
+          await postToSheet(payload);
+
+          showToast('최신 상태로 저장되었습니다.', 'success');
+          closeEditDrawer();
+
+          // 저장 직후 서버에서 최신 데이터 재조회 (다른 직원 변경분 포함 동기화)
+          await fetchLeads(true);
+        } catch (err) {
+          console.error('[저장 오류]', err);
+          showToast(err.message || '저장 중 오류가 발생했습니다.', 'error');
+        } finally {
+          state.isSaving = false;
+          dom.saveEditBtn.disabled = false;
+          dom.saveEditSpinner.classList.add('hidden');
+          dom.saveEditLabel.textContent = '최신화 저장';
+        }
+      }
+
+      /* ========================================================
+         신규 업체 등록 모달 (열기 / 닫기 / 등록)
+      ======================================================== */
+      function openCreateModal() {
+        const { updatedAt, updatedBy, status: statusCol, owner: ownerCol, memo: memoCol, id: idCol } = state.colMap;
+        const headersToUse = state.headers.length > 0 ? state.headers : FALLBACK_HEADERS;
+        const formHeaders = headersToUse.filter((h) => h !== updatedAt && h !== updatedBy && h !== 'updatedAt' && h !== 'updatedBy');
+
+        // 신규 ID 자동 제안
+        let nextId = state.rawRows.length + 1;
+        if (idCol) {
+          const numericIds = state.rawRows.map((r) => Number(r[idCol])).filter((n) => !Number.isNaN(n));
+          if (numericIds.length > 0) nextId = Math.max(...numericIds) + 1;
+        }
+
+        dom.createDynamicFields.innerHTML = formHeaders.map((h) => {
+          if (h === statusCol || h === 'status') {
+            return `
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">${escapeHtml(h)}</label>
+                <select data-create-field="${escapeHtml(h)}" class="create-field-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  ${DEFAULT_STATUS_LIST.map((st) => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('')}
+                </select>
+              </div>`;
+          }
+
+          if (h === ownerCol || h === 'owner') {
+            const ownerOptions = ['', ...new Set([...PRESET_STAFF, state.currentUser].filter(Boolean))];
+            return `
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">${escapeHtml(h)}</label>
+                <select data-create-field="${escapeHtml(h)}" class="create-field-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  ${ownerOptions.map((o) => `<option value="${escapeHtml(o)}" ${o === state.currentUser ? 'selected' : ''}>${o ? escapeHtml(o) : '미배정'}</option>`).join('')}
+                </select>
+              </div>`;
+          }
+
+          if (h === memoCol || h === 'memo') {
+            return `
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">${escapeHtml(h)}</label>
+                <textarea data-create-field="${escapeHtml(h)}" rows="3" placeholder="초기 영업 메모를 입력하세요" class="create-field-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>`;
+          }
+
+          const defaultVal = (h === idCol || h === 'id') ? String(nextId) : '';
+          return `
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">${escapeHtml(h)}</label>
+              <input
+                type="text"
+                data-create-field="${escapeHtml(h)}"
+                value="${escapeHtml(defaultVal)}"
+                placeholder="${escapeHtml(h)} 입력"
+                class="create-field-input w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>`;
+        }).join('');
+
+        dom.createModalRoot.classList.remove('hidden');
+        dom.createModalRoot.classList.add('flex');
+      }
+
+      function closeCreateModal() {
+        dom.createModalRoot.classList.add('hidden');
+        dom.createModalRoot.classList.remove('flex');
+      }
+
+      async function handleCreateSubmit(e) {
+        e.preventDefault();
+        if (state.isSaving) return;
+
+        const payload = {};
+        let hasAnyValue = false;
+
+        dom.createDynamicFields.querySelectorAll('.create-field-input').forEach((el) => {
+          const key = el.dataset.createField;
+          const val = el.value.trim();
+          payload[key] = val;
+          if (val && key !== state.colMap.id && key !== 'id' && key !== state.colMap.status && key !== 'status') {
+            hasAnyValue = true;
+          }
+        });
+
+        if (!hasAnyValue) {
+          showToast('최소 한 개 이상의 업체 정보를 입력해 주세요.', 'error');
+          return;
+        }
+
+        const updatedByKey = state.colMap.updatedBy || 'updatedBy';
+        payload[updatedByKey] = state.currentUser;
+        payload.updatedBy = state.currentUser;
+
+        state.isSaving = true;
+        dom.submitCreateBtn.disabled = true;
+        dom.createSpinner.classList.remove('hidden');
+
+        try {
+          await postToSheet(payload);
+          showToast('신규 업체가 등록되었습니다.', 'success');
+          closeCreateModal();
+          await fetchLeads(true);
+        } catch (err) {
+          console.error('[신규 등록 오류]', err);
+          showToast(err.message || '신규 등록 중 오류가 발생했습니다.', 'error');
+        } finally {
+          state.isSaving = false;
+          dom.submitCreateBtn.disabled = false;
+          dom.createSpinner.classList.add('hidden');
+        }
+      }
+
+      /* ========================================================
+         이벤트 바인딩
+      ======================================================== */
+      function bindEvents() {
+        // 로그인: 담당자 버튼 선택
+        dom.staffBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedLoginStaff = btn.dataset.staff;
+            updateStaffButtonUI();
+            hideLoginError();
+          });
+        });
+
+        // 로그인 폼 제출
+        dom.loginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          hideLoginError();
+
+          let staffName = state.selectedLoginStaff;
+          if (staffName === '__custom__') {
+            staffName = dom.customNameInput.value.trim();
+            if (!staffName) {
+              showLoginError('접속자 성함을 입력해 주세요.');
+              dom.customNameInput.focus();
+              return;
+            }
+          }
+
+          const pw = dom.loginPassword.value.trim();
+          if (pw !== ACCESS_CODE) {
+            showLoginError('비밀번호가 일치하지 않습니다.');
+            dom.loginPassword.focus();
+            dom.loginPassword.select();
+            return;
+          }
+
+          enterApp(staffName);
+        });
+
+        // 로그아웃
+        dom.logoutBtn.addEventListener('click', logout);
+
+        // API 설정 모달 & 데모 모드 전환
+        dom.openApiModalBtn.addEventListener('click', openApiModal);
+        dom.bannerEditApiBtn.addEventListener('click', openApiModal);
+        dom.closeApiModalBtn.addEventListener('click', closeApiModal);
+        dom.cancelApiModalBtn.addEventListener('click', closeApiModal);
+        dom.apiModalBackdrop.addEventListener('click', closeApiModal);
+        dom.enterDemoBtn.addEventListener('click', enterDemoMode);
+        dom.exitDemoBtn.addEventListener('click', exitDemoMode);
+
+        dom.resetApiUrlBtn.addEventListener('click', () => {
+          dom.apiUrlInput.value = DEFAULT_API_URL;
+        });
+
+        dom.copyScriptBtn.addEventListener('click', () => {
+          const ok = copyTextToClipboard(SAFE_APPS_SCRIPT_CODE);
+          if (ok) {
+            showToast('시트 이름 자동 인식 Apps Script 코드가 복사되었습니다.', 'success');
+          } else {
+            showToast('복사에 실패했습니다. 브라우저 권한을 확인해 주세요.', 'error');
+          }
+        });
+
+        dom.apiUrlForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newUrl = dom.apiUrlInput.value.trim();
+          if (!newUrl.startsWith('https://')) {
+            showToast('올바른 HTTPS 웹 앱 URL을 입력해 주세요.', 'error');
+            return;
+          }
+          state.apiUrl = newUrl;
+          localStorage.setItem(STORAGE_API_URL_KEY, newUrl);
+          state.demoMode = false;
+          dom.demoBanner.classList.add('hidden');
+          closeApiModal();
+          showToast('API URL이 저장되었습니다. 연결을 시도합니다.', 'info');
+          fetchLeads(false);
+        });
+
+        // 재시도 & 새로고침
+        dom.retryFetchBtn.addEventListener('click', () => fetchLeads(false));
+        dom.refreshBtn.addEventListener('click', async () => {
+          await fetchLeads(false);
+          if (dom.errorBanner.classList.contains('hidden')) {
+            showToast(state.demoMode ? '데모 데이터를 새로고침했습니다.' : '최신 데이터로 동기화되었습니다.', 'info');
+          }
+        });
+
+        // KPI 카드 클릭 필터
+        dom.kpiCards.forEach((card) => {
+          card.addEventListener('click', () => {
+            const target = card.dataset.kpiFilter;
+            state.filters.kpi = state.filters.kpi === target ? 'all' : target;
+            state.currentPage = 1;
+            applyFiltersAndRender();
+          });
+        });
+
+        // 검색 & 필터
+        dom.searchInput.addEventListener('input', (e) => {
+          state.filters.search = e.target.value;
+          state.currentPage = 1;
+          applyFiltersAndRender();
+        });
+
+        dom.ownerFilter.addEventListener('change', (e) => {
+          state.filters.owner = e.target.value;
+          state.currentPage = 1;
+          applyFiltersAndRender();
+        });
+
+        dom.statusFilter.addEventListener('change', (e) => {
+          state.filters.status = e.target.value;
+          state.currentPage = 1;
+          applyFiltersAndRender();
+        });
+
+        dom.resetFilterBtn.addEventListener('click', () => {
+          state.filters = { search: '', owner: 'ALL', status: 'ALL', kpi: 'all' };
+          dom.searchInput.value = '';
+          dom.ownerFilter.value = 'ALL';
+          dom.statusFilter.value = 'ALL';
+          state.currentPage = 1;
+          applyFiltersAndRender();
+        });
+
+        // 페이지네이션
+        dom.prevPageBtn.addEventListener('click', () => {
+          if (state.currentPage > 1) {
+            state.currentPage--;
+            renderTable();
+          }
+        });
+
+        dom.nextPageBtn.addEventListener('click', () => {
+          const totalPages = Math.ceil(state.filteredRows.length / PAGE_SIZE);
+          if (state.currentPage < totalPages) {
+            state.currentPage++;
+            renderTable();
+          }
+        });
+
+        // 테이블 행 클릭 → 수정 드로어 열기 (이벤트 위임)
+        dom.tableBody.addEventListener('click', (e) => {
+          const tr = e.target.closest('tr.data-row');
+          if (!tr) return;
+          const rowIndex = tr.dataset.rowIndex;
+          const targetRow = state.rawRows.find((r) => String(r._rowIndex) === String(rowIndex));
+          if (targetRow) {
+            openEditDrawer(targetRow);
+          }
+        });
+
+        // 수정 드로어: 진행단계 퀵 버튼 클릭 + 자동 담당자 배정 로직
+        dom.drawerStatusPills.addEventListener('click', (e) => {
+          const btn = e.target.closest('.status-pill-btn');
+          if (!btn) return;
+          const prevStatus = dom.drawerStatusInput.value;
+          const nextStatus = btn.dataset.statusPill;
+          dom.drawerStatusInput.value = nextStatus;
+
+          // 버튼 스타일 갱신
+          const allPills = Array.from(dom.drawerStatusPills.querySelectorAll('.status-pill-btn')).map((b) => b.dataset.statusPill);
+          renderDrawerStatusPills(allPills, nextStatus);
+
+          // 미접촉 -> 다른 단계 변경 시 담당자가 비어 있으면 현재 접속자로 자동 배정
+          if (prevStatus === '미접촉' && nextStatus !== '미접촉') {
+            if (!dom.drawerOwnerSelect.value) {
+              dom.drawerOwnerSelect.value = state.currentUser;
+            }
+          } else if (nextStatus === '미접촉') {
+            // 다시 미접촉으로 되돌리면 담당자 해제
+            dom.drawerOwnerSelect.value = '';
+            dom.drawerOwnerCustom.classList.add('hidden');
+          }
+        });
+
+        // 담당자 셀렉트 직접입력 토글
+        dom.drawerOwnerSelect.addEventListener('change', (e) => {
+          if (e.target.value === '__custom__') {
+            dom.drawerOwnerCustom.classList.remove('hidden');
+            dom.drawerOwnerCustom.focus();
+          } else {
+            dom.drawerOwnerCustom.classList.add('hidden');
+          }
+        });
+
+        // "나로 배정" 버튼
+        dom.assignMeBtn.addEventListener('click', () => {
+          dom.drawerOwnerSelect.value = state.currentUser;
+          dom.drawerOwnerCustom.classList.add('hidden');
+        });
+
+        // 메모 스탬프 넣기
+        dom.stampMemoBtn.addEventListener('click', () => {
+          const stamp = `[${getNowStamp()} ${state.currentUser}] `;
+          const existing = dom.drawerMemoInput.value.trim();
+          dom.drawerMemoInput.value = existing ? `${stamp}\n${existing}` : stamp;
+          dom.drawerMemoInput.focus();
+          dom.drawerMemoInput.setSelectionRange(stamp.length, stamp.length);
+        });
+
+        // 수정 드로어 닫기 및 저장
+        dom.closeDrawerBtn.addEventListener('click', closeEditDrawer);
+        dom.cancelDrawerBtn.addEventListener('click', closeEditDrawer);
+        dom.editDrawerBackdrop.addEventListener('click', closeEditDrawer);
+        dom.editForm.addEventListener('submit', handleSaveEdit);
+
+        // 신규 등록 모달
+        dom.openCreateBtn.addEventListener('click', openCreateModal);
+        dom.closeCreateBtn.addEventListener('click', closeCreateModal);
+        dom.cancelCreateBtn.addEventListener('click', closeCreateModal);
+        dom.createModalBackdrop.addEventListener('click', closeCreateModal);
+        dom.createForm.addEventListener('submit', handleCreateSubmit);
+
+        // ESC 키로 열려있는 패널/모달 닫기
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!dom.apiModalRoot.classList.contains('hidden')) closeApiModal();
+            else if (!dom.createModalRoot.classList.contains('hidden')) closeCreateModal();
+            else if (!dom.editDrawerRoot.classList.contains('hidden')) closeEditDrawer();
+          }
+        });
+      }
+
+      /* ========================================================
+         초기화 실행
+      ======================================================== */
+      function init() {
+        updateStaffButtonUI();
+        bindEvents();
+
+        // 동일 탭 세션이 유지되어 있으면 자동 진입
+        const savedUser = sessionStorage.getItem(SESSION_USER_KEY);
+        if (savedUser) {
+          enterApp(savedUser);
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
