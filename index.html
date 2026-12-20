@@ -1270,43 +1270,48 @@
         dom.testApiLink.href = state.apiUrl;
 
         try {
-          const res = await fetch(state.apiUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'text/plain;charset=utf-8',
-            },
-            body: JSON.stringify(payload),
-            redirect: 'follow',
-          });
+          let rows = null;
 
-          if (!res.ok) {
-            throw new Error(`저장 요청 실패 (HTTP ${res.status})`);
-          }
-
-          const text = await res.text();
+          // 1차 시도: 일반 fetch GET
           try {
-            const parsed = JSON.parse(text);
-            if (parsed && parsed.ok === false) {
-              throw new Error(parsed.error || '시트 저장 중 오류가 발생했습니다.');
+            const urlWithTs = `${state.apiUrl}${state.apiUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+            const res = await fetch(urlWithTs, { method: 'GET', redirect: 'follow' });
+            if (res.ok) {
+              const text = await res.text();
+              const parsed = JSON.parse(text);
+              if (parsed && parsed.ok === false) {
+                throw new Error(parsed.error || 'Apps Script 오류');
+              }
+              if (Array.isArray(parsed)) rows = parsed;
             }
-            return parsed;
-          } catch (e) {
-            if (res.ok) return { ok: true };
-            throw e;
+          } catch (fetchErr) {
+            // CORS 리다이렉트 차단 시 JSONP 우회로 2차 시도
+            rows = await fetchViaJsonp(state.apiUrl);
           }
+
+          if (rows && rows.ok === false) {
+            throw new Error(rows.error || 'Apps Script 오류');
+          }
+          if (!Array.isArray(rows)) {
+            throw new Error('올바른 JSON 배열 데이터를 받지 못했습니다.');
+          }
+
+          dom.errorBanner.classList.add('hidden');
+          dom.demoBanner.classList.add('hidden');
+          dom.syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          dom.lastSyncText.textContent = `최종 동기화 ${getNowStamp()}`;
+
+          hydrateRows(rows);
         } catch (err) {
-          // CORS 리다이렉트 차단 시 no-cors 모드로 재전송 (Google Sheets에는 정상 저장됨)
-          await fetch(state.apiUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: {
-              'Content-Type': 'text/plain;charset=utf-8',
-            },
-            body: JSON.stringify(payload),
-          });
-          // 시트 반영 대기 후 정상 반환 (호출부에서 JSONP로 자동 재조회함)
-          await new Promise((r) => setTimeout(r, 800));
-          return { ok: true, mode: 'no-cors-fallback' };
+          console.error('[DB 조회 오류]', err);
+          dom.syncDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          dom.lastSyncText.textContent = '연결 오류';
+          dom.errorBannerDetail.textContent = err.message || '네트워크 또는 Apps Script 권한을 확인해 주세요.';
+          dom.errorBanner.classList.remove('hidden');
+        } finally {
+          state.isFetching = false;
+          dom.tableLoading.classList.add('hidden');
+          dom.refreshIcon.classList.remove('animate-spin-fast');
         }
       }
 
@@ -1349,29 +1354,44 @@
           return { ok: true, mode: 'demo', updatedAt: nowStr };
         }
 
-        const res = await fetch(state.apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'text/plain;charset=utf-8',
-          },
-          body: JSON.stringify(payload),
-          redirect: 'follow',
-        });
-
-        if (!res.ok) {
-          throw new Error(`저장 요청 실패 (HTTP ${res.status})`);
-        }
-
-        const text = await res.text();
         try {
-          const parsed = JSON.parse(text);
-          if (parsed && parsed.ok === false) {
-            throw new Error(parsed.error || '시트 저장 중 오류가 발생했습니다.');
+          const res = await fetch(state.apiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8',
+            },
+            body: JSON.stringify(payload),
+            redirect: 'follow',
+          });
+
+          if (!res.ok) {
+            throw new Error(`저장 요청 실패 (HTTP ${res.status})`);
           }
-          return parsed;
-        } catch (e) {
-          if (res.ok) return { ok: true };
-          throw e;
+
+          const text = await res.text();
+          try {
+            const parsed = JSON.parse(text);
+            if (parsed && parsed.ok === false) {
+              throw new Error(parsed.error || '시트 저장 중 오류가 발생했습니다.');
+            }
+            return parsed;
+          } catch (e) {
+            if (res.ok) return { ok: true };
+            throw e;
+          }
+        } catch (err) {
+          // CORS 리다이렉트 차단 시 no-cors 모드로 재전송 (Google Sheets에는 정상 저장됨)
+          await fetch(state.apiUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8',
+            },
+            body: JSON.stringify(payload),
+          });
+          // 시트 반영 대기 후 정상 반환 (호출부에서 JSONP로 자동 재조회함)
+          await new Promise((r) => setTimeout(r, 800));
+          return { ok: true, mode: 'no-cors-fallback' };
         }
       }
 
