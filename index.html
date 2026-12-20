@@ -1106,7 +1106,9 @@
           const keySet = new Set();
           rows.forEach((r) => {
             Object.keys(r).forEach((k) => {
-              if (k !== '_rowIndex' && k.trim() !== '') {
+              const trimmed = k.trim();
+              // _rowIndex, 빈 헤더, 또는 숫자만 있는 빈 열(1~9 등) 제외
+              if (trimmed !== '_rowIndex' && trimmed !== '' && !/^\d+$/.test(trimmed)) {
                 keySet.add(k);
               }
             });
